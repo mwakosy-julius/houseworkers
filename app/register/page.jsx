@@ -23,6 +23,7 @@ export default async function RegisterPage() {
       <RegisterForm
         s={strings}
         errorText={t.errors}
+        photoLabels={t.photo_labels}
         regions={REGIONS}
         skills={toOptions(SKILLS, lang)}
         availability={toOptions(AVAILABILITY, lang)}

@@ -1,10 +1,13 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { registerWorker } from '@/app/actions';
+import PhotoInput from '@/app/PhotoInput';
 
-export default function RegisterForm({ s, errorText, regions, skills, availability, languages, genders }) {
+export default function RegisterForm({ s, errorText, photoLabels, regions, skills, availability, languages, genders }) {
   const [state, action, pending] = useActionState(registerWorker, { n: 0, errors: {}, values: {} });
+  // Kept outside the form so the photo isn't lost when the form shows errors.
+  const [photo, setPhoto] = useState('');
   const v = state.values || {};
   const e = state.errors || {};
   const err = (k) => (e[k] ? <p className="error" id={`${k}-err`}>{errorText[e[k]]}</p> : null);
@@ -18,6 +21,11 @@ export default function RegisterForm({ s, errorText, regions, skills, availabili
 
       <div className="hp" aria-hidden>
         <label>Website <input name="website" tabIndex={-1} autoComplete="off" /></label>
+      </div>
+
+      <div className="field">
+        <span className="label">{s.reg_photo} *</span>
+        <PhotoInput value={photo} onChange={setPhoto} labels={photoLabels} error={e.photo ? errorText[e.photo] : null} />
       </div>
 
       <div className="field">
@@ -141,6 +149,23 @@ export default function RegisterForm({ s, errorText, regions, skills, availabili
             <label htmlFor="reference_phone">{s.reg_reference_phone}</label>
             <input id="reference_phone" name="reference_phone" type="tel" inputMode="tel" defaultValue={v.reference_phone} {...aria('reference_phone')} />
             {err('reference_phone')}
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset className="field subtle">
+        <legend>{s.reg_pin_title} *</legend>
+        <p className="muted small">{s.reg_pin_text}</p>
+        <div className="row">
+          <div className="field">
+            <label htmlFor="pin">{s.reg_pin}</label>
+            <input id="pin" name="pin" type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="new-password" className="pin" required {...aria('pin')} />
+            {err('pin')}
+          </div>
+          <div className="field">
+            <label htmlFor="pin2">{s.reg_pin2}</label>
+            <input id="pin2" name="pin2" type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="new-password" className="pin" required {...aria('pin2')} />
+            {err('pin2')}
           </div>
         </div>
       </fieldset>

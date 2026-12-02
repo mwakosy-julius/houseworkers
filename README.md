@@ -21,6 +21,17 @@ Built with Next.js and Postgres. The database tables are created automatically t
 
 Then open `/admin` on your site and log in with that password. New registrations wait in **Pending** until you approve them.
 
+## Worker photos, PIN and "available" switch
+
+- Workers must add a photo when registering. It's cropped and shrunk to 512×512 on their phone before upload (which also removes hidden location data) and stored in the database. Photos of pending or hidden profiles are only visible to the admin and the worker.
+- Workers choose a 4-digit PIN when registering. At **/my** ("Wasifu wangu") they log in with phone number + PIN to:
+  - switch their profile **off** when they find work (they disappear from search and nobody can pay for their number) and back **on** when they're looking again,
+  - change their photo,
+  - delete their profile.
+- After 5 wrong PINs, login is locked for 30 minutes.
+- Forgotten PIN: the worker sends a report with "I forgot my PIN" from their profile page; you set a new PIN in **Admin** (box under each worker) and call them. Setting a new PIN logs them out everywhere.
+- Workers who registered before this feature have no PIN (shown as "Hana PIN" in Admin) — set one for them the same way.
+
 ## Charging families to see contacts
 
 Searching and browsing profiles is always free. When payments are on, a worker's phone number and WhatsApp button are hidden until the visitor pays (TSh 1,000 by default). One payment unlocks every worker's contacts for 24 hours in that browser. Workers never pay.

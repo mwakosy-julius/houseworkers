@@ -5,6 +5,8 @@ import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/db';
 import { isAdmin, passwordMatches, setAdminCookie, clearAdminCookie } from '@/lib/auth';
 import { REGIONS, SKILLS, AVAILABILITY, LANGUAGES, GENDERS, REPORT_REASONS, normalizePhone } from '@/lib/options';
+import { parsePhoto, savePhoto } from '@/lib/photo';
+import { validPin, hashPin, pinMatches, startWorkerSession, endWorkerSession, currentWorkerId, MAX_PIN_FAILURES, LOCK_MINUTES } from '@/lib/workerAuth';
 import { PRICE, paymentMode, ensureToken, readToken, siteOrigin, snippe, applyStatus } from '@/lib/payments';
 
 const str = (fd, k) => String(fd.get(k) ?? '').trim();
@@ -58,6 +60,11 @@ export async function registerWorker(prev, fd) {
     refPhone = normalizePhone(v.reference_phone);
     if (!refPhone) e.reference_phone = 'phone';
   }
+  const photo = parsePhoto(str(fd, 'photo_data'));
+  if (photo.error) e.photo = photo.error;
+  const pin = str(fd, 'pin');
+  if (!validPin(pin)) e.pin = 'pin';
+  else if (pin !== str(fd, 'pin2')) e.pin2 = 'pin_match';
   if (!v.consent) e.consent = 'consent';
   if (!v.adult) e.adult = 'adult';
 
@@ -68,16 +75,22 @@ export async function registerWorker(prev, fd) {
     const [dupe] = await sql`select id from workers where phone = ${phone} and status <> 'hidden' limit 1`;
     if (dupe) return { n, errors: { phone: 'phone_taken' }, values: v };
 
-    await sql`
-      insert into workers (
-        full_name, gender, birth_year, phone, has_whatsapp, region, area, skills, availability,
-        languages, experience_years, expected_pay, about, reference_name, reference_phone
-      ) values (
-        ${v.full_name}, ${v.gender in GENDERS ? v.gender : null}, ${new Date().getFullYear() - age},
-        ${phone}, ${v.has_whatsapp}, ${v.region}, ${v.area}, ${v.skills}, ${v.availability},
-        ${v.languages}, ${exp}, ${v.expected_pay || null}, ${v.about || null},
-        ${v.reference_name || null}, ${refPhone}
-      )`;
+    const workerId = await sql.begin(async (tx) => {
+      const [w] = await tx`
+        insert into workers (
+          full_name, gender, birth_year, phone, has_whatsapp, region, area, skills, availability,
+          languages, experience_years, expected_pay, about, reference_name, reference_phone, pin_hash
+        ) values (
+          ${v.full_name}, ${v.gender in GENDERS ? v.gender : null}, ${new Date().getFullYear() - age},
+          ${phone}, ${v.has_whatsapp}, ${v.region}, ${v.area}, ${v.skills}, ${v.availability},
+          ${v.languages}, ${exp}, ${v.expected_pay || null}, ${v.about || null},
+          ${v.reference_name || null}, ${refPhone}, ${hashPin(pin)}
+        ) returning id`;
+      await savePhoto(tx, w.id, photo.buffer);
+      return w.id;
+    });
+    // Log them in so they can manage their profile straight away.
+    await startWorkerSession(workerId);
   } catch (err) {
     console.error('registerWorker failed', err);
     return { n, errors: { _form: 'server' }, values: v };
@@ -98,6 +111,79 @@ export async function reportWorker(fd) {
     select ${id}, ${reason}, ${str(fd, 'message').slice(0, 1000) || null}, ${str(fd, 'contact').slice(0, 40) || null}
     where exists (select 1 from workers where id = ${id})`;
   redirect(`/workers/${id}?reported=1`);
+}
+
+// ---------- Worker's own area (/my) ----------
+
+export async function workerLogin(prev, fd) {
+  const n = (prev?.n || 0) + 1;
+  const phoneRaw = str(fd, 'phone');
+  const phone = normalizePhone(phoneRaw);
+  const pin = str(fd, 'pin');
+  const fail = (error) => ({ n, error, phone: phoneRaw });
+  if (!phone || !validPin(pin)) return fail('wrong');
+
+  const sql = await db();
+  // Prefer a profile that isn't hidden if the number was registered more than once.
+  const [w] = await sql`
+    select id, pin_hash, pin_failures, pin_locked_until > now() as locked
+    from workers where phone = ${phone}
+    order by (status <> 'hidden') desc, id desc limit 1`;
+  if (!w || !w.pin_hash) return fail('wrong');
+  if (w.locked) return fail('locked');
+
+  if (!pinMatches(pin, w.pin_hash)) {
+    const failures = w.pin_failures + 1;
+    await sql`
+      update workers set
+        pin_failures = ${failures >= MAX_PIN_FAILURES ? 0 : failures},
+        pin_locked_until = ${failures >= MAX_PIN_FAILURES ? sql`now() + make_interval(mins => ${LOCK_MINUTES})` : sql`pin_locked_until`}
+      where id = ${w.id}`;
+    return fail(failures >= MAX_PIN_FAILURES ? 'locked' : 'wrong');
+  }
+
+  await sql`update workers set pin_failures = 0, pin_locked_until = null where id = ${w.id}`;
+  await startWorkerSession(w.id);
+  redirect('/my');
+}
+
+export async function workerLogout() {
+  await endWorkerSession();
+  redirect('/my');
+}
+
+async function requireWorker() {
+  const id = await currentWorkerId();
+  if (!id) redirect('/my');
+  return id;
+}
+
+export async function setMyAvailability(fd) {
+  const id = await requireWorker();
+  const available = str(fd, 'available') === 'on';
+  const sql = await db();
+  await sql`update workers set available = ${available}, available_changed_at = now() where id = ${id}`;
+  revalidatePath('/');
+  redirect('/my?saved=available');
+}
+
+export async function updateMyPhoto(prev, fd) {
+  const id = await requireWorker();
+  const photo = parsePhoto(str(fd, 'photo_data'));
+  if (photo.error) return { error: photo.error, n: (prev?.n || 0) + 1 };
+  const sql = await db();
+  await savePhoto(sql, id, photo.buffer);
+  revalidatePath('/');
+  redirect('/my?saved=photo');
+}
+
+export async function deleteMyProfile() {
+  const id = await requireWorker();
+  const sql = await db();
+  await sql`delete from workers where id = ${id}`;
+  await endWorkerSession();
+  revalidatePath('/');
+  redirect('/my?deleted=1');
 }
 
 // ---------- Paying to unlock contacts ----------
@@ -217,6 +303,19 @@ export async function setWorkerStatus(fd) {
   }
   revalidatePath('/');
   redirect(backTo(fd));
+}
+
+export async function adminSetPin(fd) {
+  await requireAdmin();
+  const id = Number(fd.get('id'));
+  const pin = str(fd, 'pin');
+  if (Number.isInteger(id) && validPin(pin)) {
+    const sql = await db();
+    await sql`update workers set pin_hash = ${hashPin(pin)}, pin_failures = 0, pin_locked_until = null where id = ${id}`;
+    await sql`delete from worker_sessions where worker_id = ${id}`;
+  }
+  const back = backTo(fd);
+  redirect(`${back}${back.includes('?') ? '&' : '?'}pinset=${id}#w${id}`);
 }
 
 export async function deleteWorker(fd) {

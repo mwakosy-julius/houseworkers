@@ -5,6 +5,7 @@ import { getT, formatDate, formatTime } from '@/lib/i18n';
 import { reportWorker } from '@/app/actions';
 import { getAccess } from '@/lib/payments';
 import UnlockBox from '@/app/UnlockBox';
+import { photoUrl } from '@/lib/photo';
 import {
   SITE_NAME, SKILLS, AVAILABILITY, LANGUAGES, REPORT_REASONS,
   label, ageFrom, initials, formatPhone,
@@ -15,7 +16,7 @@ async function getWorker(id) {
   const sql = await db();
   const [w] = await sql`
     select id, full_name, gender, birth_year, phone, has_whatsapp, region, area, skills,
-           availability, languages, experience_years, expected_pay, about, approved_at
+           availability, languages, experience_years, expected_pay, about, approved_at, available, photo_version
     from workers where id = ${Number(id)} and status = 'approved'`;
   return w || null;
 }
@@ -42,7 +43,11 @@ export default async function WorkerPage({ params, searchParams }) {
 
       <section className="card profile-main">
         <div className="worker-head big">
-          <span className={`avatar ${w.gender || ''}`} aria-hidden>{initials(w.full_name)}</span>
+          {photoUrl(w) ? (
+            <img className="avatar photo" src={photoUrl(w)} alt={w.full_name} />
+          ) : (
+            <span className={`avatar ${w.gender || ''}`} aria-hidden>{initials(w.full_name)}</span>
+          )}
           <div>
             <h1>{w.full_name}</h1>
             <p className="muted">📍 {w.area}, {w.region}</p>
@@ -50,7 +55,9 @@ export default async function WorkerPage({ params, searchParams }) {
           </div>
         </div>
 
-        {access ? (
+        {!w.available ? (
+          <p className="notice unavailable">{t.profile_unavailable}</p>
+        ) : access ? (
           <div className="contact-wrap">
             <div className="contact">
               <a className="btn" href={`tel:+${w.phone}`}>📞 {t.profile_call} {formatPhone(w.phone)}</a>

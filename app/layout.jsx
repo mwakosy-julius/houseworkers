@@ -28,6 +28,7 @@ export default async function RootLayout({ children }) {
             </Link>
             <nav className="nav">
               <Link href="/" className="nav-find">{t.nav_find}</Link>
+              <Link href="/my" className="nav-my">{t.nav_my}</Link>
               <Link href="/register" className="nav-cta">{t.nav_register}</Link>
               <Suspense fallback={null}>
                 <LangSwitch lang={lang} label={t.switch_lang} />

@@ -3,12 +3,13 @@ import { db, dbConfigured } from '@/lib/db';
 import { getT, tsh, formatTime } from '@/lib/i18n';
 import { PRICE, ACCESS_HOURS, paymentMode, getAccess } from '@/lib/payments';
 import { REGIONS, SKILLS, AVAILABILITY, label, ageFrom, initials } from '@/lib/options';
+import { photoUrl } from '@/lib/photo';
 
 const PAGE_SIZE = 24;
 
 async function findWorkers({ q, region, skill, availability, limit }) {
   const sql = await db();
-  const conds = [sql`status = 'approved'`];
+  const conds = [sql`status = 'approved' and available`];
   if (region) conds.push(sql`region = ${region}`);
   if (skill) conds.push(sql`${skill} = any(skills)`);
   if (availability) conds.push(sql`${availability} = any(availability)`);
@@ -18,7 +19,7 @@ async function findWorkers({ q, region, skill, availability, limit }) {
   }
   const where = conds.reduce((a, c) => sql`${a} and ${c}`);
   const [rows, [{ count }]] = await Promise.all([
-    sql`select id, full_name, gender, birth_year, region, area, skills, availability, experience_years
+    sql`select id, full_name, gender, birth_year, region, area, skills, availability, experience_years, photo_version
         from workers where ${where} order by approved_at desc nulls last, id desc limit ${limit}`,
     sql`select count(*)::int as count from workers where ${where}`,
   ]);
@@ -59,6 +60,7 @@ export default async function Home({ searchParams }) {
         <h1>{t.hero_title}</h1>
         <p>{paid ? t.hero_text_paid(tsh(PRICE), ACCESS_HOURS) : t.hero_text}</p>
         <Link href="/register" className="btn btn-light">{t.hero_cta_worker} →</Link>
+        <p className="hero-sub"><Link href="/my">{t.hero_cta_my}</Link></p>
       </section>
 
       {access?.until && <p className="access-note access-banner">{t.access_until(formatTime(access.until, lang))}</p>}
@@ -114,7 +116,11 @@ export default async function Home({ searchParams }) {
                 <li key={w.id}>
                   <Link href={`/workers/${w.id}`} className="card worker-card">
                     <div className="worker-head">
-                      <span className={`avatar ${w.gender || ''}`} aria-hidden>{initials(w.full_name)}</span>
+                      {photoUrl(w) ? (
+                        <img className="avatar photo" src={photoUrl(w)} alt="" loading="lazy" />
+                      ) : (
+                        <span className={`avatar ${w.gender || ''}`} aria-hidden>{initials(w.full_name)}</span>
+                      )}
                       <div>
                         <h2>{w.full_name}</h2>
                         <p className="muted">📍 {w.area}, {w.region}</p>

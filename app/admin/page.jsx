@@ -3,7 +3,8 @@ import { db, dbConfigured } from '@/lib/db';
 import { isAdmin, adminConfigured } from '@/lib/auth';
 import { getT, formatDate, formatTime, tsh } from '@/lib/i18n';
 import { paymentMode, PRICE, ACCESS_HOURS } from '@/lib/payments';
-import { adminLogin, adminLogout, setWorkerStatus, deleteWorker, resolveReport } from '@/app/actions';
+import { adminLogin, adminLogout, setWorkerStatus, deleteWorker, resolveReport, adminSetPin } from '@/app/actions';
+import { photoUrl } from '@/lib/photo';
 import {
   SKILLS, AVAILABILITY, LANGUAGES, GENDERS, REPORT_REASONS,
   label, ageFrom, formatPhone,
@@ -44,11 +45,13 @@ function Btn({ action, tab, id, status, children, className = 'btn btn-sm' }) {
   );
 }
 
-function WorkerRow({ w, tab, t, lang }) {
+function WorkerRow({ w, tab, t, lang, pinSet }) {
   return (
     <li className="card admin-item" id={`w${w.id}`}>
       <div className="admin-item-head">
-        <div>
+        <div className="admin-who">
+          {photoUrl(w) ? <a href={photoUrl(w)} target="_blank" rel="noreferrer"><img className="avatar photo" src={photoUrl(w)} alt="" /></a> : <span className="avatar" aria-hidden>?</span>}
+          <div>
           <h3>
             {w.status === 'approved' ? <Link href={`/workers/${w.id}`}>{w.full_name}</Link> : w.full_name}
             <span className="muted small"> #{w.id}</span>
@@ -57,6 +60,11 @@ function WorkerRow({ w, tab, t, lang }) {
             {w.gender ? label(GENDERS, w.gender, lang) + ' · ' : ''}
             {t.age(ageFrom(w.birth_year))} · 📍 {w.area}, {w.region} · {t.years_exp(w.experience_years)}
           </p>
+          <p className="chips">
+            <span className={`status ${w.available ? 'status-completed' : 'status-pending'}`}>{w.available ? t.admin_available : t.admin_unavailable}</span>
+            {!w.pin_hash && <span className="status status-failed">{t.admin_no_pin}</span>}
+          </p>
+          </div>
         </div>
         <div className="admin-actions">
           {w.status !== 'approved' && <Btn action={setWorkerStatus} tab={tab} id={w.id} status="approved">{t.admin_approve}</Btn>}
@@ -82,6 +90,14 @@ function WorkerRow({ w, tab, t, lang }) {
         <dt>{t.admin_registered}</dt>
         <dd>{formatDate(w.created_at, lang)}</dd>
       </dl>
+      {pinSet && <p className="notice notice-ok">{t.admin_pin_done}</p>}
+      <form action={adminSetPin} className="pin-reset">
+        <input type="hidden" name="id" value={w.id} />
+        <input type="hidden" name="tab" value={tab} />
+        <label htmlFor={`pin-${w.id}`} className="small muted">{t.admin_pin_new}</label>
+        <input id={`pin-${w.id}`} name="pin" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required className="pin" autoComplete="off" />
+        <button className="btn btn-sm btn-outline" type="submit">{t.admin_pin_save}</button>
+      </form>
     </li>
   );
 }
@@ -197,7 +213,7 @@ export default async function AdminPage({ searchParams }) {
         <ul className="admin-list">
           {tab === 'reports'
             ? rows.map((r) => <ReportRow key={r.id} r={r} t={t} lang={lang} />)
-            : rows.map((w) => <WorkerRow key={w.id} w={w} tab={tab} t={t} lang={lang} />)}
+            : rows.map((w) => <WorkerRow key={w.id} w={w} tab={tab} t={t} lang={lang} pinSet={sp.pinset === String(w.id)} />)}
         </ul>
       )}
     </AdminShell>
