@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { db, dbConfigured } from '@/lib/db';
 import { isAdmin, adminConfigured } from '@/lib/auth';
-import { getT, formatDate } from '@/lib/i18n';
+import { getT, formatDate, formatTime, tsh } from '@/lib/i18n';
+import { paymentMode, PRICE, ACCESS_HOURS } from '@/lib/payments';
 import { adminLogin, adminLogout, setWorkerStatus, deleteWorker, resolveReport } from '@/app/actions';
 import {
   SKILLS, AVAILABILITY, LANGUAGES, GENDERS, REPORT_REASONS,
@@ -10,7 +11,7 @@ import {
 
 export const metadata = { title: 'Admin', robots: { index: false } };
 
-const TABS = ['pending', 'approved', 'hidden', 'reports'];
+const TABS = ['pending', 'approved', 'hidden', 'reports', 'payments'];
 
 function Login({ t, wrong }) {
   return (
@@ -132,8 +133,51 @@ export default async function AdminPage({ searchParams }) {
       count(*) filter (where status = 'pending')::int as pending,
       count(*) filter (where status = 'approved')::int as approved,
       count(*) filter (where status = 'hidden')::int as hidden,
-      (select count(*) from reports where not resolved)::int as reports
+      (select count(*) from reports where not resolved)::int as reports,
+      (select count(*) from payments where status = 'completed' and mode = 'live')::int as payments
     from workers`;
+
+  if (tab === 'payments') {
+    const [sum] = await sql`
+      select
+        coalesce(sum(amount) filter (where completed_at > date_trunc('day', now() at time zone 'Africa/Dar_es_Salaam') at time zone 'Africa/Dar_es_Salaam'), 0)::int as today,
+        coalesce(sum(amount) filter (where completed_at > now() - interval '7 days'), 0)::int as week,
+        coalesce(sum(amount), 0)::int as total,
+        count(*)::int as n
+      from payments where status = 'completed' and mode = 'live'`;
+    const payments = await sql`select * from payments order by created_at desc limit 200`;
+    return (
+      <AdminShell t={t} tab={tab} counts={counts}>
+        <p className="notice">{t.admin_pay_mode(paymentMode())} · TSh {tsh(PRICE)} / {ACCESS_HOURS}h</p>
+        <div className="stats">
+          <div className="card stat"><span>{t.admin_pay_today}</span><strong>TSh {tsh(sum.today)}</strong></div>
+          <div className="card stat"><span>{t.admin_pay_week}</span><strong>TSh {tsh(sum.week)}</strong></div>
+          <div className="card stat"><span>{t.admin_pay_all}</span><strong>TSh {tsh(sum.total)}</strong><em>{sum.n} ×</em></div>
+        </div>
+        {payments.length === 0 ? (
+          <p className="empty">{t.admin_empty}</p>
+        ) : (
+          <div className="table-wrap card">
+            <table className="table">
+              <thead><tr><th>#</th><th>⏱</th><th>📞</th><th>TSh</th><th>Status</th><th>Ref</th></tr></thead>
+              <tbody>
+                {payments.map((p) => (
+                  <tr key={p.id}>
+                    <td>{p.id}</td>
+                    <td>{formatTime(p.created_at, lang)}</td>
+                    <td>{formatPhone(p.phone)}</td>
+                    <td>{tsh(p.amount)}</td>
+                    <td><span className={`status status-${p.status}`}>{p.status}</span>{p.mode === 'test' && <span className="pill">test</span>}{p.failure_reason && <div className="muted small">{p.failure_reason}</div>}</td>
+                    <td className="ref">{p.reference || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </AdminShell>
+    );
+  }
 
   const rows =
     tab === 'reports'
@@ -146,20 +190,7 @@ export default async function AdminPage({ searchParams }) {
           order by ${tab === 'pending' ? sql`created_at asc` : sql`created_at desc`} limit 200`;
 
   return (
-    <div>
-      <div className="admin-top">
-        <h1>{t.admin_title}</h1>
-        <form action={adminLogout}><button className="btn btn-sm btn-outline" type="submit">{t.admin_logout}</button></form>
-      </div>
-
-      <nav className="tabs">
-        {TABS.map((k) => (
-          <Link key={k} href={`/admin?tab=${k}`} className={k === tab ? 'active' : ''}>
-            {t[`admin_tab_${k}`]} <span className="count">{counts[k]}</span>
-          </Link>
-        ))}
-      </nav>
-
+    <AdminShell t={t} tab={tab} counts={counts}>
       {rows.length === 0 ? (
         <p className="empty">{t.admin_empty}</p>
       ) : (
@@ -169,6 +200,25 @@ export default async function AdminPage({ searchParams }) {
             : rows.map((w) => <WorkerRow key={w.id} w={w} tab={tab} t={t} lang={lang} />)}
         </ul>
       )}
+    </AdminShell>
+  );
+}
+
+function AdminShell({ t, tab, counts, children }) {
+  return (
+    <div>
+      <div className="admin-top">
+        <h1>{t.admin_title}</h1>
+        <form action={adminLogout}><button className="btn btn-sm btn-outline" type="submit">{t.admin_logout}</button></form>
+      </div>
+      <nav className="tabs">
+        {TABS.map((k) => (
+          <Link key={k} href={`/admin?tab=${k}`} className={k === tab ? 'active' : ''}>
+            {t[`admin_tab_${k}`]} <span className="count">{counts[k]}</span>
+          </Link>
+        ))}
+      </nav>
+      {children}
     </div>
   );
 }

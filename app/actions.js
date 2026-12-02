@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/db';
 import { isAdmin, passwordMatches, setAdminCookie, clearAdminCookie } from '@/lib/auth';
 import { REGIONS, SKILLS, AVAILABILITY, LANGUAGES, GENDERS, REPORT_REASONS, normalizePhone } from '@/lib/options';
+import { PRICE, paymentMode, ensureToken, readToken, siteOrigin, snippe, applyStatus } from '@/lib/payments';
 
 const str = (fd, k) => String(fd.get(k) ?? '').trim();
 const pick = (fd, k, allowed) => [...new Set(fd.getAll(k).map(String))].filter((v) => v in allowed);
@@ -99,6 +100,86 @@ export async function reportWorker(fd) {
   redirect(`/workers/${id}?reported=1`);
 }
 
+// ---------- Paying to unlock contacts ----------
+
+const safeNext = (p) => (typeof p === 'string' && p.startsWith('/') && !p.startsWith('//') ? p.slice(0, 200) : '/');
+
+export async function startPayment(prev, fd) {
+  const n = (prev?.n || 0) + 1;
+  const mode = paymentMode();
+  const next = safeNext(str(fd, 'next'));
+  const values = { phone: str(fd, 'phone'), name: str(fd, 'name').slice(0, 60) };
+  if (mode === 'off') redirect(next);
+
+  const phone = normalizePhone(values.phone);
+  if (!phone) return { n, error: 'phone', values };
+
+  let paymentId;
+  try {
+    const token = await ensureToken();
+    const sql = await db();
+
+    // Stop a single browser from firing off lots of payment prompts.
+    const [{ recent }] = await sql`
+      select count(*)::int as recent from payments
+      where token = ${token} and created_at > now() - interval '10 minutes'`;
+    if (recent >= 5) return { n, error: 'too_many', values };
+
+    const [row] = await sql`
+      insert into payments (token, phone, amount, mode, next_path)
+      values (${token}, ${phone}, ${PRICE}, ${mode}, ${next})
+      returning id`;
+    paymentId = row.id;
+
+    if (mode === 'test') {
+      await sql`update payments set reference = ${'test-' + row.id} where id = ${row.id}`;
+    } else {
+      const [first, ...rest] = (values.name || 'Mteja').split(/\s+/);
+      const origin = await siteOrigin();
+      const payment = await snippe().payments.mobile.create(
+        {
+          amount: PRICE,
+          phoneNumber: phone,
+          customer: {
+            firstName: first,
+            lastName: rest.join(' ') || 'HouseWorkers',
+            email: process.env.SNIPPE_CUSTOMER_EMAIL || `malipo@${new URL(origin).hostname}`,
+          },
+          webhookUrl: `${origin}/api/snippe/webhook`,
+          metadata: { paymentId: String(row.id) },
+        },
+        { idempotencyKey: `hw-pay-${row.id}` },
+      );
+      await sql`update payments set reference = ${payment.reference} where id = ${row.id}`;
+    }
+  } catch (err) {
+    console.error('startPayment failed', err?.errorCode, err?.message);
+    if (paymentId) {
+      const sql = await db();
+      await sql`update payments set status = 'failed', failure_reason = ${String(err?.message || err).slice(0, 300)} where id = ${paymentId}`;
+    }
+    return { n, error: err?.errorCode === 'validation_error' ? 'phone' : 'payment_server', values };
+  }
+
+  redirect(`/pay/${paymentId}`);
+}
+
+// Test mode only: lets you pretend a payment succeeded or failed.
+export async function simulatePayment(fd) {
+  const id = Number(fd.get('id'));
+  const outcome = str(fd, 'outcome');
+  if (paymentMode() !== 'test' || !Number.isInteger(id)) redirect('/');
+  const token = await readToken();
+  const sql = await db();
+  const [p] = await sql`select id, token, mode from payments where id = ${id}`;
+  if (p && p.token === token && p.mode === 'test') {
+    await applyStatus(sql, { id }, outcome === 'success' ? 'completed' : 'failed', {
+      reason: outcome === 'success' ? null : 'Test failure',
+    });
+  }
+  redirect(`/pay/${id}`);
+}
+
 // ---------- Admin ----------
 
 export async function adminLogin(fd) {
@@ -120,7 +201,7 @@ async function requireAdmin() {
 
 const backTo = (fd) => {
   const tab = str(fd, 'tab');
-  return ['pending', 'approved', 'hidden', 'reports'].includes(tab) ? `/admin?tab=${tab}` : '/admin';
+  return ['pending', 'approved', 'hidden', 'reports', 'payments'].includes(tab) ? `/admin?tab=${tab}` : '/admin';
 };
 
 export async function setWorkerStatus(fd) {

@@ -21,6 +21,25 @@ Built with Next.js and Postgres. The database tables are created automatically t
 
 Then open `/admin` on your site and log in with that password. New registrations wait in **Pending** until you approve them.
 
+## Charging families to see contacts
+
+Searching and browsing profiles is always free. When payments are on, a worker's phone number and WhatsApp button are hidden until the visitor pays (TSh 1,000 by default). One payment unlocks every worker's contacts for 24 hours in that browser. Workers never pay.
+
+Payments go through [Snippe](https://snippe.sh) (M-Pesa, Airtel Money, Mixx by Yas, HaloPesa): the payer gets a PIN prompt on their phone, and the site unlocks as soon as Snippe confirms.
+
+| Variable | What it does |
+| --- | --- |
+| `PAYMENT_MODE=test` | Try the paid flow with fake payments (you click "succeeds" or "fails"). |
+| `SNIPPE_API_KEY` | Your Snippe API key (`snp_...`). Setting it turns on **real** payments. |
+| `SNIPPE_WEBHOOK_SECRET` | Snippe's webhook signing secret, so the site only trusts real Snippe confirmations. |
+| `CONTACT_PRICE` | Price in TSh (default 1000, minimum 500). |
+| `ACCESS_HOURS` | Hours one payment keeps contacts unlocked (default 24). |
+| `PAYMENT_MODE=off` | Make contacts free again without removing your keys. |
+
+In Snippe, set the webhook URL to `https://YOUR-SITE/api/snippe/webhook`. The site also sends this URL with every payment, and checks Snippe directly while the payer waits, so a payment is never stuck if a webhook is late.
+
+All payments are listed under **Admin → Malipo / Payments**, with totals for today, the last 7 days and all time.
+
 ## Changing things
 
 - Site name: `SITE_NAME` in `lib/options.js`

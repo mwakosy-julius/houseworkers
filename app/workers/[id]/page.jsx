@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db, dbConfigured } from '@/lib/db';
-import { getT, formatDate } from '@/lib/i18n';
+import { getT, formatDate, formatTime } from '@/lib/i18n';
 import { reportWorker } from '@/app/actions';
+import { getAccess } from '@/lib/payments';
+import UnlockBox from '@/app/UnlockBox';
 import {
   SITE_NAME, SKILLS, AVAILABILITY, LANGUAGES, REPORT_REASONS,
   label, ageFrom, initials, formatPhone,
@@ -30,8 +32,9 @@ export default async function WorkerPage({ params, searchParams }) {
   const { lang, t } = await getT();
   const w = await getWorker(id);
   if (!w) notFound();
+  const access = await getAccess();
 
-  const wa = `https://wa.me/${w.phone}?text=${encodeURIComponent(t.wa_message(SITE_NAME))}`;
+  const wa =`https://wa.me/${w.phone}?text=${encodeURIComponent(t.wa_message(SITE_NAME))}`;
 
   return (
     <div className="profile">
@@ -47,12 +50,19 @@ export default async function WorkerPage({ params, searchParams }) {
           </div>
         </div>
 
-        <div className="contact">
-          <a className="btn" href={`tel:+${w.phone}`}>📞 {t.profile_call} {formatPhone(w.phone)}</a>
-          {w.has_whatsapp && (
-            <a className="btn btn-wa" href={wa} target="_blank" rel="noopener noreferrer">💬 {t.profile_whatsapp}</a>
-          )}
-        </div>
+        {access ? (
+          <div className="contact-wrap">
+            <div className="contact">
+              <a className="btn" href={`tel:+${w.phone}`}>📞 {t.profile_call} {formatPhone(w.phone)}</a>
+              {w.has_whatsapp && (
+                <a className="btn btn-wa" href={wa} target="_blank" rel="noopener noreferrer">💬 {t.profile_whatsapp}</a>
+              )}
+            </div>
+            {access.until && <p className="access-note">{t.access_until(formatTime(access.until, lang))}</p>}
+          </div>
+        ) : (
+          <UnlockBox next={`/workers/${w.id}`} />
+        )}
 
         <dl className="details">
           <dt>{t.profile_skills}</dt>
