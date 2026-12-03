@@ -41,8 +41,10 @@ Payments go through [Snippe](https://snippe.sh) (M-Pesa, Airtel Money, Mixx by Y
 | Variable | What it does |
 | --- | --- |
 | `PAYMENT_MODE=test` | Try the paid flow with fake payments (you click "succeeds" or "fails"). |
-| `SNIPPE_API_KEY` | Your Snippe API key (`snp_...`). Setting it turns on **real** payments. |
-| `SNIPPE_WEBHOOK_SECRET` | Snippe's webhook signing secret, so the site only trusts real Snippe confirmations. |
+| `SNP_SECRET_KEY` (or `SNIPPE_API_KEY`) | Your Snippe API key. Setting it turns on **real** payments. |
+| `SNP_WEBHOOK_SECRET` (or `SNIPPE_WEBHOOK_SECRET`) | From Snippe dashboard → Settings → Webhook Secret, so the site only trusts real Snippe confirmations. |
+| `SNP_BASE_URL` | Optional. Defaults to `https://api.snippe.sh`. |
+| `SNP_WEBHOOK_URL` | Optional. Defaults to `https://YOUR-SITE/api/snippe/webhook`. |
 | `CONTACT_PRICE` | Price in TSh (default 1000, minimum 500). |
 | `ACCESS_HOURS` | Hours one payment keeps contacts unlocked (default 24). |
 | `PAYMENT_MODE=off` | Make contacts free again without removing your keys. |

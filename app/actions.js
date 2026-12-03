@@ -7,6 +7,7 @@ import { isAdmin, passwordMatches, setAdminCookie, clearAdminCookie } from '@/li
 import { REGIONS, SKILLS, AVAILABILITY, LANGUAGES, GENDERS, REPORT_REASONS, normalizePhone } from '@/lib/options';
 import { parsePhoto, savePhoto } from '@/lib/photo';
 import { validPin, hashPin, pinMatches, startWorkerSession, endWorkerSession, currentWorkerId, MAX_PIN_FAILURES, LOCK_MINUTES } from '@/lib/workerAuth';
+import { webhookUrl } from '@/lib/payments';
 import { PRICE, paymentMode, ensureToken, readToken, siteOrigin, snippe, applyStatus } from '@/lib/payments';
 
 const str = (fd, k) => String(fd.get(k) ?? '').trim();
@@ -231,7 +232,7 @@ export async function startPayment(prev, fd) {
             lastName: rest.join(' ') || 'HouseWorkers',
             email: process.env.SNIPPE_CUSTOMER_EMAIL || `malipo@${new URL(origin).hostname}`,
           },
-          webhookUrl: `${origin}/api/snippe/webhook`,
+          webhookUrl: await webhookUrl(),
           metadata: { paymentId: String(row.id) },
         },
         { idempotencyKey: `hw-pay-${row.id}` },

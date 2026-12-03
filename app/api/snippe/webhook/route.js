@@ -1,6 +1,6 @@
 import { verifyWebhook } from '@snippe/sdk';
 import { db } from '@/lib/db';
-import { applyStatus } from '@/lib/payments';
+import { applyStatus, SNIPPE_WEBHOOK_SECRET } from '@/lib/payments';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,9 +14,9 @@ const STATUS_FOR_EVENT = {
 // Snippe calls this when a payment finishes. The signature proves it came from Snippe.
 export async function POST(request) {
   const rawBody = await request.text();
-  const secret = process.env.SNIPPE_WEBHOOK_SECRET;
+  const secret = SNIPPE_WEBHOOK_SECRET;
   if (!secret) {
-    console.error('Snippe webhook received but SNIPPE_WEBHOOK_SECRET is not set');
+    console.error('Snippe webhook received but SNP_WEBHOOK_SECRET is not set');
     return new Response('Webhook secret not configured', { status: 500 });
   }
 
