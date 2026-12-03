@@ -35,8 +35,6 @@ export async function registerWorker(prev, fd) {
     experience_years: str(fd, 'experience_years') || '0',
     expected_pay: str(fd, 'expected_pay'),
     about: str(fd, 'about'),
-    reference_name: str(fd, 'reference_name'),
-    reference_phone: str(fd, 'reference_phone'),
     consent: fd.get('consent') === 'on',
     adult: fd.get('adult') === 'on',
   };
@@ -55,17 +53,8 @@ export async function registerWorker(prev, fd) {
   if (!Number.isInteger(exp) || exp < 0 || exp > 50) e.experience_years = 'experience';
   if (v.expected_pay.length > 60) e.expected_pay = 'too_long';
   if (v.about.length > 600) e.about = 'too_long';
-  if (v.reference_name.length > 80) e.reference_name = 'too_long';
-  let refPhone = null;
-  if (v.reference_phone) {
-    refPhone = normalizePhone(v.reference_phone);
-    if (!refPhone) e.reference_phone = 'phone';
-  }
   const photo = parsePhoto(str(fd, 'photo_data'));
   if (photo.error) e.photo = photo.error;
-  const pin = str(fd, 'pin');
-  if (!validPin(pin)) e.pin = 'pin';
-  else if (pin !== str(fd, 'pin2')) e.pin2 = 'pin_match';
   if (!v.consent) e.consent = 'consent';
   if (!v.adult) e.adult = 'adult';
 
@@ -80,17 +69,16 @@ export async function registerWorker(prev, fd) {
       const [w] = await tx`
         insert into workers (
           full_name, gender, birth_year, phone, has_whatsapp, region, area, skills, availability,
-          languages, experience_years, expected_pay, about, reference_name, reference_phone, pin_hash
+          languages, experience_years, expected_pay, about
         ) values (
           ${v.full_name}, ${v.gender in GENDERS ? v.gender : null}, ${new Date().getFullYear() - age},
           ${phone}, ${v.has_whatsapp}, ${v.region}, ${v.area}, ${v.skills}, ${v.availability},
-          ${v.languages}, ${exp}, ${v.expected_pay || null}, ${v.about || null},
-          ${v.reference_name || null}, ${refPhone}, ${hashPin(pin)}
+          ${v.languages}, ${exp}, ${v.expected_pay || null}, ${v.about || null}
         ) returning id`;
       await savePhoto(tx, w.id, photo.buffer);
       return w.id;
     });
-    // Log them in so they can manage their profile straight away.
+    // Keep them logged in on this phone so they can switch their profile on/off later.
     await startWorkerSession(workerId);
   } catch (err) {
     console.error('registerWorker failed', err);
@@ -304,6 +292,17 @@ export async function setWorkerStatus(fd) {
   }
   revalidatePath('/');
   redirect(backTo(fd));
+}
+
+export async function adminSetAvailable(fd) {
+  await requireAdmin();
+  const id = Number(fd.get('id'));
+  if (Number.isInteger(id)) {
+    const sql = await db();
+    await sql`update workers set available = ${str(fd, 'available') === 'on'}, available_changed_at = now() where id = ${id}`;
+  }
+  revalidatePath('/');
+  redirect(`${backTo(fd)}#w${id}`);
 }
 
 export async function adminSetPin(fd) {

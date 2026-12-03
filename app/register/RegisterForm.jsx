@@ -136,40 +136,6 @@ export default function RegisterForm({ s, errorText, photoLabels, regions, skill
         {err('about')}
       </div>
 
-      <fieldset className="field subtle">
-        <legend>{s.reg_reference_title}</legend>
-        <p className="muted small">{s.reg_reference_text}</p>
-        <div className="row">
-          <div className="field">
-            <label htmlFor="reference_name">{s.reg_reference_name}</label>
-            <input id="reference_name" name="reference_name" defaultValue={v.reference_name} maxLength={80} {...aria('reference_name')} />
-            {err('reference_name')}
-          </div>
-          <div className="field">
-            <label htmlFor="reference_phone">{s.reg_reference_phone}</label>
-            <input id="reference_phone" name="reference_phone" type="tel" inputMode="tel" defaultValue={v.reference_phone} {...aria('reference_phone')} />
-            {err('reference_phone')}
-          </div>
-        </div>
-      </fieldset>
-
-      <fieldset className="field subtle">
-        <legend>{s.reg_pin_title} *</legend>
-        <p className="muted small">{s.reg_pin_text}</p>
-        <div className="row">
-          <div className="field">
-            <label htmlFor="pin">{s.reg_pin}</label>
-            <input id="pin" name="pin" type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="new-password" className="pin" required {...aria('pin')} />
-            {err('pin')}
-          </div>
-          <div className="field">
-            <label htmlFor="pin2">{s.reg_pin2}</label>
-            <input id="pin2" name="pin2" type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="new-password" className="pin" required {...aria('pin2')} />
-            {err('pin2')}
-          </div>
-        </div>
-      </fieldset>
-
       <div className="field">
         <label className="check">
           <input type="checkbox" name="adult" defaultChecked={v.adult} required />

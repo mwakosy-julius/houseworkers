@@ -3,7 +3,7 @@ import { db, dbConfigured } from '@/lib/db';
 import { isAdmin, adminConfigured } from '@/lib/auth';
 import { getT, formatDate, formatTime, tsh } from '@/lib/i18n';
 import { paymentMode, PRICE, ACCESS_HOURS } from '@/lib/payments';
-import { adminLogin, adminLogout, setWorkerStatus, deleteWorker, resolveReport, adminSetPin } from '@/app/actions';
+import { adminLogin, adminLogout, setWorkerStatus, deleteWorker, resolveReport, adminSetPin, adminSetAvailable } from '@/app/actions';
 import { photoUrl } from '@/lib/photo';
 import {
   SKILLS, AVAILABILITY, LANGUAGES, GENDERS, REPORT_REASONS,
@@ -62,12 +62,17 @@ function WorkerRow({ w, tab, t, lang, pinSet }) {
           </p>
           <p className="chips">
             <span className={`status ${w.available ? 'status-completed' : 'status-pending'}`}>{w.available ? t.admin_available : t.admin_unavailable}</span>
-            {!w.pin_hash && <span className="status status-failed">{t.admin_no_pin}</span>}
           </p>
           </div>
         </div>
         <div className="admin-actions">
           {w.status !== 'approved' && <Btn action={setWorkerStatus} tab={tab} id={w.id} status="approved">{t.admin_approve}</Btn>}
+          <form action={adminSetAvailable}>
+            <input type="hidden" name="id" value={w.id} />
+            <input type="hidden" name="tab" value={tab} />
+            <input type="hidden" name="available" value={w.available ? 'off' : 'on'} />
+            <button className="btn btn-sm btn-outline" type="submit">{w.available ? t.admin_switch_off : t.admin_switch_on}</button>
+          </form>
           {w.status !== 'hidden' && <Btn action={setWorkerStatus} tab={tab} id={w.id} status="hidden" className="btn btn-sm btn-outline">{t.admin_hide}</Btn>}
           <details className="danger">
             <summary>{t.admin_delete}</summary>
@@ -85,8 +90,12 @@ function WorkerRow({ w, tab, t, lang, pinSet }) {
         {w.languages.length > 0 && (<><dt>{t.profile_languages}</dt><dd>{w.languages.map((l) => label(LANGUAGES, l, lang)).join(', ')}</dd></>)}
         {w.expected_pay && (<><dt>{t.profile_pay}</dt><dd>{w.expected_pay}</dd></>)}
         {w.about && (<><dt>{t.profile_about}</dt><dd className="about">{w.about}</dd></>)}
-        <dt>{t.admin_reference}</dt>
-        <dd>{w.reference_name || w.reference_phone ? `${w.reference_name || ''} ${w.reference_phone ? formatPhone(w.reference_phone) : ''}` : '—'}</dd>
+        {(w.reference_name || w.reference_phone) && (
+          <>
+            <dt>{t.admin_reference}</dt>
+            <dd>{`${w.reference_name || ''} ${w.reference_phone ? formatPhone(w.reference_phone) : ''}`}</dd>
+          </>
+        )}
         <dt>{t.admin_registered}</dt>
         <dd>{formatDate(w.created_at, lang)}</dd>
       </dl>
