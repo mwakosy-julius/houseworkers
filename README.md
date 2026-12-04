@@ -5,9 +5,7 @@ A free website where house workers in Tanzania register, and families find and c
 - **Swahili and English** (toggle in the header, Swahili by default)
 - **Search** by name/area, region, type of work and live-in / day work
 - **Worker profiles** with Call and WhatsApp buttons. Exact addresses are never collected.
-- **Registration form** with checks (18+, valid Tanzanian phone number, consent to be listed)
-- **Admin page** (`/admin`): approve, hide or delete profiles, and handle reports
-- **Report / remove** form on every profile, so workers can ask to be removed and anyone can flag a problem
+- **Registration form** with checks (18+, valid Tanzanian phone number, consent to be listed). New workers appear in search **immediately** — there is no admin page or approval step.
 - **Safety tips** page for employers and workers
 
 Built with Next.js and Postgres. The database tables are created automatically the first time the site runs.
@@ -16,20 +14,17 @@ Built with Next.js and Postgres. The database tables are created automatically t
 
 1. **Import this repository** into Vercel (Add New → Project).
 2. **Add a database:** in the Vercel project, open **Storage** → create **Neon** (or Supabase) and connect it to this project. Vercel adds `DATABASE_URL` (or `POSTGRES_URL`) automatically.
-3. **Set the admin password:** Settings → Environment Variables → add `ADMIN_PASSWORD` with a long password only you know.
-4. **Redeploy** (Deployments → ⋯ → Redeploy) so the new settings take effect.
-
-Then open `/admin` on your site and log in with that password. New registrations wait in **Pending** until you approve them.
+3. **Redeploy** (Deployments → ⋯ → Redeploy) so the new settings take effect.
 
 ## Worker photos, PIN and "available" switch
 
-- Workers must add a photo when registering. It's cropped and shrunk to 512×512 on their phone before upload (which also removes hidden location data) and stored in the database. Photos of pending or hidden profiles are only visible to the admin and the worker.
+- Workers must add a photo when registering. It's cropped and shrunk to 512×512 on their phone before upload (which also removes hidden location data) and stored in the database.
 - Registration asks only for the essentials: no PIN and no reference/next of kin.
 - There is no worker login. "Wasifu wangu" (My profile) only appears on the phone a worker registered with, where they stay recognised for a year. Everyone else who opens `/my` is sent to the homepage. There they can:
   - switch their profile **off** when they find work (they disappear from search and nobody can pay for their number) and back **on** when they're looking again,
   - change their photo,
   - delete their profile.
-- From any other phone, a worker uses the report form on their profile and picks "This is me — I found work, switch my profile off"; you switch them off in **Admin**. You can switch any worker on or off there.
+- If a worker changes phone or clears their browser, they can no longer reach "Wasifu wangu". Their profile stays listed until they re-register or it is removed in the database.
 
 ## Charging families to see contacts
 
@@ -50,7 +45,7 @@ Payments go through [Snippe](https://snippe.sh) (M-Pesa, Airtel Money, Mixx by Y
 
 In Snippe, set the webhook URL to `https://YOUR-SITE/api/snippe/webhook`. The site also sends this URL with every payment, and checks Snippe directly while the payer waits, so a payment is never stuck if a webhook is late.
 
-All payments are listed under **Admin → Malipo / Payments**, with totals for today, the last 7 days and all time.
+Payments and totals are in your Snippe dashboard (and in the `payments` table of the database).
 
 ## Changing things
 

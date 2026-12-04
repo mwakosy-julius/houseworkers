@@ -2,12 +2,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db, dbConfigured } from '@/lib/db';
 import { getT, formatDate, formatTime } from '@/lib/i18n';
-import { reportWorker } from '@/app/actions';
 import { getAccess } from '@/lib/payments';
 import UnlockBox from '@/app/UnlockBox';
 import { photoUrl } from '@/lib/photo';
 import {
-  SITE_NAME, SKILLS, AVAILABILITY, LANGUAGES, REPORT_REASONS,
+  SITE_NAME, SKILLS, AVAILABILITY, LANGUAGES,
   label, ageFrom, initials, formatPhone,
 } from '@/lib/options';
 
@@ -109,36 +108,6 @@ export default async function WorkerPage({ params, searchParams }) {
         <Link href="/safety">{t.safety_more} →</Link>
       </aside>
 
-      <section className="card report">
-        {sp.reported ? (
-          <p className="success">{t.report_thanks}</p>
-        ) : (
-          <details>
-            <summary>{t.report_title}</summary>
-            <form action={reportWorker} className="form">
-              <input type="hidden" name="worker_id" value={w.id} />
-              <fieldset className="field">
-                <legend>{t.report_reason}</legend>
-                {Object.keys(REPORT_REASONS).map((k) => (
-                  <label key={k} className="check">
-                    <input type="radio" name="reason" value={k} required />
-                    {label(REPORT_REASONS, k, lang)}
-                  </label>
-                ))}
-              </fieldset>
-              <div className="field">
-                <label htmlFor="message">{t.report_message}</label>
-                <textarea id="message" name="message" rows={3} maxLength={1000} />
-              </div>
-              <div className="field">
-                <label htmlFor="contact">{t.report_contact}</label>
-                <input id="contact" name="contact" inputMode="tel" maxLength={40} />
-              </div>
-              <button className="btn btn-outline" type="submit">{t.report_btn}</button>
-            </form>
-          </details>
-        )}
-      </section>
     </div>
   );
 }

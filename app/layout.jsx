@@ -44,8 +44,6 @@ export default async function RootLayout({ children }) {
             <p>{t.footer}</p>
             <p className="footer-links">
               <Link href="/safety">{t.nav_safety}</Link>
-              <span aria-hidden>·</span>
-              <Link href="/admin">{t.footer_admin}</Link>
             </p>
           </div>
         </footer>

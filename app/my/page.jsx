@@ -49,7 +49,6 @@ export default async function MyPage({ searchParams }) {
           {photo ? <img className="avatar photo" src={photo} alt="" /> : <span className={`avatar ${w.gender || ''}`} aria-hidden>{initials(w.full_name)}</span>}
           <div>
             <h1>{t.my_hello(w.full_name.split(' ')[0])}</h1>
-            <span className={`status status-${w.status === 'approved' ? 'completed' : w.status === 'pending' ? 'pending' : 'failed'}`}>{t.my_status[w.status]}</span>
           </div>
         </div>
       </div>
@@ -62,7 +61,6 @@ export default async function MyPage({ searchParams }) {
           <div>
             <h2>{on ? t.my_on_title : t.my_off_title}</h2>
             <p className="muted">{on ? t.my_on_text : t.my_off_text}</p>
-            {on && w.status === 'pending' && <p className="muted small">{t.my_pending_note}</p>}
           </div>
         </div>
         <form action={setMyAvailability}>
@@ -77,7 +75,7 @@ export default async function MyPage({ searchParams }) {
         <MyPhotoForm currentUrl={photo} labels={t.photo_labels} saveLabel={t.my_photo_save} errors={t.errors} />
       </section>
 
-      {w.status === 'approved' && on && (
+      {on && (
         <p className="center"><Link href={`/workers/${w.id}`}>{t.my_view} →</Link></p>
       )}
 

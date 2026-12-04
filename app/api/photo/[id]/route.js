@@ -1,10 +1,9 @@
 import { db } from '@/lib/db';
-import { isAdmin } from '@/lib/auth';
 import { currentWorkerId } from '@/lib/workerAuth';
 
 export const dynamic = 'force-dynamic';
 
-// Public for approved workers; pending/hidden photos only for the admin or the worker.
+// Public for listed workers; otherwise only the worker themselves can see it.
 export async function GET(_request, { params }) {
   const { id } = await params;
   if (!/^\d{1,9}$/.test(id)) return new Response('Not found', { status: 404 });
@@ -15,7 +14,7 @@ export async function GET(_request, { params }) {
   if (!row) return new Response('Not found', { status: 404 });
 
   const isPublic = row.status === 'approved';
-  if (!isPublic && !(await isAdmin()) && (await currentWorkerId()) !== Number(id)) {
+  if (!isPublic && (await currentWorkerId()) !== Number(id)) {
     return new Response('Not found', { status: 404 });
   }
   return new Response(row.data, {

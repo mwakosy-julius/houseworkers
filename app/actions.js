@@ -3,8 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/db';
-import { isAdmin, passwordMatches, setAdminCookie, clearAdminCookie } from '@/lib/auth';
-import { REGIONS, SKILLS, AVAILABILITY, LANGUAGES, GENDERS, REPORT_REASONS, normalizePhone } from '@/lib/options';
+import { REGIONS, SKILLS, AVAILABILITY, LANGUAGES, GENDERS, normalizePhone } from '@/lib/options';
 import { parsePhoto, savePhoto } from '@/lib/photo';
 import { startWorkerSession, endWorkerSession, currentWorkerId } from '@/lib/workerAuth';
 import { webhookUrl } from '@/lib/payments';
@@ -69,11 +68,11 @@ export async function registerWorker(prev, fd) {
       const [w] = await tx`
         insert into workers (
           full_name, gender, birth_year, phone, has_whatsapp, region, area, skills, availability,
-          languages, experience_years, expected_pay, about
+          languages, experience_years, expected_pay, about, status, approved_at
         ) values (
           ${v.full_name}, ${v.gender in GENDERS ? v.gender : null}, ${new Date().getFullYear() - age},
           ${phone}, ${v.has_whatsapp}, ${v.region}, ${v.area}, ${v.skills}, ${v.availability},
-          ${v.languages}, ${exp}, ${v.expected_pay || null}, ${v.about || null}
+          ${v.languages}, ${exp}, ${v.expected_pay || null}, ${v.about || null}, 'approved', now()
         ) returning id`;
       await savePhoto(tx, w.id, photo.buffer);
       return w.id;
@@ -86,20 +85,6 @@ export async function registerWorker(prev, fd) {
   }
 
   redirect('/register/thanks');
-}
-
-// ---------- Reports ----------
-
-export async function reportWorker(fd) {
-  const id = Number(fd.get('worker_id'));
-  const reason = str(fd, 'reason');
-  if (!Number.isInteger(id) || !(reason in REPORT_REASONS)) redirect('/');
-  const sql = await db();
-  await sql`
-    insert into reports (worker_id, reason, message, contact)
-    select ${id}, ${reason}, ${str(fd, 'message').slice(0, 1000) || null}, ${str(fd, 'contact').slice(0, 40) || null}
-    where exists (select 1 from workers where id = ${id})`;
-  redirect(`/workers/${id}?reported=1`);
 }
 
 // ---------- Worker's own area (/my) ----------
@@ -216,75 +201,4 @@ export async function simulatePayment(fd) {
     });
   }
   redirect(`/pay/${id}`);
-}
-
-// ---------- Admin ----------
-
-export async function adminLogin(fd) {
-  if (passwordMatches(str(fd, 'password'))) {
-    await setAdminCookie();
-    redirect('/admin');
-  }
-  redirect('/admin?wrong=1');
-}
-
-export async function adminLogout() {
-  await clearAdminCookie();
-  redirect('/admin');
-}
-
-async function requireAdmin() {
-  if (!(await isAdmin())) redirect('/admin');
-}
-
-const backTo = (fd) => {
-  const tab = str(fd, 'tab');
-  return ['pending', 'approved', 'hidden', 'reports', 'payments'].includes(tab) ? `/admin?tab=${tab}` : '/admin';
-};
-
-export async function setWorkerStatus(fd) {
-  await requireAdmin();
-  const id = Number(fd.get('id'));
-  const status = str(fd, 'status');
-  if (Number.isInteger(id) && ['approved', 'hidden', 'pending'].includes(status)) {
-    const sql = await db();
-    await sql`
-      update workers set status = ${status},
-        approved_at = case when ${status} = 'approved' then coalesce(approved_at, now()) else approved_at end
-      where id = ${id}`;
-  }
-  revalidatePath('/');
-  redirect(backTo(fd));
-}
-
-export async function adminSetAvailable(fd) {
-  await requireAdmin();
-  const id = Number(fd.get('id'));
-  if (Number.isInteger(id)) {
-    const sql = await db();
-    await sql`update workers set available = ${str(fd, 'available') === 'on'}, available_changed_at = now() where id = ${id}`;
-  }
-  revalidatePath('/');
-  redirect(`${backTo(fd)}#w${id}`);
-}
-
-export async function deleteWorker(fd) {
-  await requireAdmin();
-  const id = Number(fd.get('id'));
-  if (Number.isInteger(id)) {
-    const sql = await db();
-    await sql`delete from workers where id = ${id}`;
-  }
-  revalidatePath('/');
-  redirect(backTo(fd));
-}
-
-export async function resolveReport(fd) {
-  await requireAdmin();
-  const id = Number(fd.get('id'));
-  if (Number.isInteger(id)) {
-    const sql = await db();
-    await sql`update reports set resolved = true where id = ${id}`;
-  }
-  redirect(backTo(fd));
 }
