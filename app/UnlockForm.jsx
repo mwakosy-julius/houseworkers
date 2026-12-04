@@ -9,7 +9,12 @@ export default function UnlockForm({ next, s, errors, testMode }) {
   return (
     <form key={state.n} action={action} className="form unlock-form">
       <input type="hidden" name="next" value={next} />
-      {state.error && <p className="notice notice-error" role="alert">{errors[state.error]}</p>}
+      {state.error && (
+        <div className="notice notice-error" role="alert">
+          {errors[state.error]}
+          {state.detail && <p className="error-detail">Snippe: {state.detail}</p>}
+        </div>
+      )}
       <div className="row">
         <div className="field">
           <label htmlFor="pay-phone">{s.phone} *</label>

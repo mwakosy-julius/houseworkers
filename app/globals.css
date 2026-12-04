@@ -203,6 +203,8 @@ input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; min-hei
 .test-box { margin-top: 20px; padding: 14px; border: 2px dashed #c9a0dc; border-radius: 10px; background: #faf5fd; }
 .center-row { justify-content: center; margin: 8px 0 0; }
 
+.error-detail { font-family: ui-monospace, monospace; font-size: 0.78rem; opacity: 0.85; margin: 6px 0 0 !important; word-break: break-word; }
+
 /* Admin payments */
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .stat { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }

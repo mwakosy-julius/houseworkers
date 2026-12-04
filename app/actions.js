@@ -181,7 +181,10 @@ export async function startPayment(prev, fd) {
       const sql = await db();
       await sql`update payments set status = 'failed', failure_reason = ${String(err?.message || err).slice(0, 300)} where id = ${paymentId}`;
     }
-    return { n, error: err?.errorCode === 'validation_error' ? 'phone' : 'payment_server', values };
+    // Show Snippe's own reason in small print so problems can be diagnosed.
+    const detail = [err?.status, err?.errorCode, err?.message].filter(Boolean).join(' · ').slice(0, 200);
+    const phoneProblem = err?.errorCode === 'validation_error' && /phone/i.test(err?.message || '');
+    return { n, error: phoneProblem ? 'phone' : 'payment_server', detail, values };
   }
 
   redirect(`/pay/${paymentId}`);
