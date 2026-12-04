@@ -203,6 +203,9 @@ input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; min-hei
 .spinner { width: 48px; height: 48px; margin: 0 auto 16px; border-radius: 50%; border: 4px solid var(--green-soft); border-top-color: var(--green); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .slow { margin-top: 12px; }
+.cancel-form { margin-top: 14px; }
+.btn-link { background: none; border: 0; padding: 6px 10px; font: inherit; font-size: 0.85rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.btn-link:hover { color: var(--danger); }
 .test-box { margin-top: 20px; padding: 14px; border: 2px dashed #c9a0dc; border-radius: 10px; background: #faf5fd; }
 .center-row { justify-content: center; margin: 8px 0 0; }
 

@@ -198,6 +198,21 @@ export async function startPayment(prev, fd) {
   redirect(`/pay/${paymentId}`);
 }
 
+// The payer gave up waiting. Snippe can't withdraw a prompt already sent to the
+// phone, so this only stops waiting on the site; a PIN entered later still unlocks.
+export async function cancelPayment(fd) {
+  const id = Number(fd.get('id'));
+  if (!Number.isInteger(id)) redirect('/');
+  const token = await readToken();
+  const sql = await db();
+  const [p] = await sql`
+    update payments set status = 'cancelled', failure_reason = 'Cancelled by payer'
+    where id = ${id} and token = ${token} and status = 'pending'
+    returning next_path`;
+  const [row] = p ? [p] : await sql`select next_path from payments where id = ${id} and token = ${token}`;
+  redirect(row?.next_path || '/');
+}
+
 // Test mode only: lets you pretend a payment succeeded or failed.
 export async function simulatePayment(fd) {
   const id = Number(fd.get('id'));

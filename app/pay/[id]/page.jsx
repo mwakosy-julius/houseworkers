@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { db, dbConfigured } from '@/lib/db';
 import { getT, tsh, formatTime } from '@/lib/i18n';
 import { readToken } from '@/lib/payments';
-import { simulatePayment } from '@/app/actions';
+import { simulatePayment, cancelPayment } from '@/app/actions';
 import { formatPhone } from '@/lib/options';
 import PayStatus from './PayStatus';
 
@@ -50,6 +50,11 @@ export default async function PayPage({ params }) {
       <p>{t.pay_waiting_text(price)}</p>
       <p className="muted small">📱 {formatPhone(p.phone)}</p>
       <PayStatus id={p.id} createdAt={new Date(p.created_at).getTime()} slowText={t.pay_waiting_slow} retryText={t.pay_retry} next={next} />
+
+      <form action={cancelPayment} className="cancel-form">
+        <input type="hidden" name="id" value={p.id} />
+        <button className="btn-link" type="submit">{t.pay_cancel}</button>
+      </form>
 
       {p.mode === 'test' && (
         <div className="test-box">
