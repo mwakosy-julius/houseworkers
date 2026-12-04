@@ -54,21 +54,7 @@ export default async function WorkerPage({ params, searchParams }) {
           </div>
         </div>
 
-        {!w.available ? (
-          <p className="notice unavailable">{t.profile_unavailable}</p>
-        ) : access ? (
-          <div className="contact-wrap">
-            <div className="contact">
-              <a className="btn" href={`tel:+${w.phone}`}>📞 {t.profile_call} {formatPhone(w.phone)}</a>
-              {w.has_whatsapp && (
-                <a className="btn btn-wa" href={wa} target="_blank" rel="noopener noreferrer">💬 {t.profile_whatsapp}</a>
-              )}
-            </div>
-            {access.until && <p className="access-note">{t.access_until(formatTime(access.until, lang))}</p>}
-          </div>
-        ) : (
-          <UnlockBox next={`/workers/${w.id}`} />
-        )}
+        {!w.available && <p className="notice unavailable">{t.profile_unavailable}</p>}
 
         <dl className="details">
           <dt>{t.profile_skills}</dt>
@@ -108,6 +94,24 @@ export default async function WorkerPage({ params, searchParams }) {
         <Link href="/safety">{t.safety_more} →</Link>
       </aside>
 
+      {w.available && (
+        <section className="card contact-section">
+          {access ? (
+            <>
+              <h2>{t.profile_contact}</h2>
+              <div className="contact">
+                <a className="btn" href={`tel:+${w.phone}`}>📞 {t.profile_call} {formatPhone(w.phone)}</a>
+                {w.has_whatsapp && (
+                  <a className="btn btn-wa" href={wa} target="_blank" rel="noopener noreferrer">💬 {t.profile_whatsapp}</a>
+                )}
+              </div>
+              {access.until && <p className="access-note">{t.access_until(formatTime(access.until, lang))}</p>}
+            </>
+          ) : (
+            <UnlockBox next={`/workers/${w.id}`} />
+          )}
+        </section>
+      )}
     </div>
   );
 }

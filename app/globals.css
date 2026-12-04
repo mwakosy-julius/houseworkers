@@ -183,15 +183,18 @@ input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; min-hei
 
 
 /* Paying to unlock contacts */
-.unlock { margin: 20px 0; padding: 18px; border: 2px solid var(--sun); border-radius: var(--radius); background: #fffaf0; }
+.unlock { margin: 0; }
 .unlock-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
 .unlock-head h2 { margin: 0 0 2px; }
 .unlock-head p { margin: 0; }
-.lock-icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: #fdecc8; font-size: 1.1rem; }
+.lock-icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--green-soft); font-size: 1.1rem; }
 .unlock-form { gap: 12px; }
 .unlock-form p { margin: 0; }
-.btn-pay { background: #c77d0a; border-color: #c77d0a; font-size: 1.05rem; }
-.btn-pay:hover { background: #a56607; border-color: #a56607; }
+.btn-pay { font-size: 1.05rem; }
+.profile-main .details { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.profile-main .unavailable { margin: 18px 0 0; }
+.contact-section h2 { margin-bottom: 12px; }
+.contact-section .contact { margin: 0 0 10px; }
 .contact-wrap { margin: 20px 0; }
 .contact-wrap .contact { margin: 0 0 8px; }
 .access-note { color: var(--green-dark); font-weight: 600; font-size: 0.92rem; margin: 0 0 12px; }
