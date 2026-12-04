@@ -58,6 +58,6 @@ Payments and totals are in your Snippe dashboard (and in the `payments` table of
 
 ```bash
 npm install
-cp .env.example .env.local   # then fill in DATABASE_URL and ADMIN_PASSWORD
+cp .env.example .env.local   # then fill in DATABASE_URL
 npm run dev
 ```
