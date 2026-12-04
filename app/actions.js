@@ -7,6 +7,7 @@ import { REGIONS, SKILLS, AVAILABILITY, LANGUAGES, GENDERS, normalizePhone } fro
 import { parsePhoto, savePhoto } from '@/lib/photo';
 import { startWorkerSession, endWorkerSession, currentWorkerId } from '@/lib/workerAuth';
 import { webhookUrl } from '@/lib/payments';
+import { getAccess } from '@/lib/payments';
 import { PRICE, paymentMode, ensureToken, readToken, siteOrigin, snippe, applyStatus } from '@/lib/payments';
 
 const str = (fd, k) => String(fd.get(k) ?? '').trim();
@@ -125,14 +126,21 @@ export async function deleteMyProfile() {
 
 // ---------- Paying to unlock contacts ----------
 
-const safeNext = (p) => (typeof p === 'string' && p.startsWith('/') && !p.startsWith('//') ? p.slice(0, 200) : '/');
-
 export async function startPayment(prev, fd) {
   const n = (prev?.n || 0) + 1;
   const mode = paymentMode();
-  const next = safeNext(str(fd, 'next'));
+  const workerId = Number(fd.get('worker_id'));
+  if (!Number.isInteger(workerId)) redirect('/');
+  const next = `/workers/${workerId}`;
   const values = { phone: str(fd, 'phone'), name: str(fd, 'name').slice(0, 60) };
   if (mode === 'off') redirect(next);
+  // Already paid for this worker on this phone: nothing to do.
+  if (await getAccess(workerId)) redirect(next);
+  {
+    const sql = await db();
+    const [worker] = await sql`select id from workers where id = ${workerId} and status = 'approved' and available`;
+    if (!worker) redirect(next);
+  }
 
   const phone = normalizePhone(values.phone);
   if (!phone) return { n, error: 'phone', values };
@@ -149,8 +157,8 @@ export async function startPayment(prev, fd) {
     if (recent >= 5) return { n, error: 'too_many', values };
 
     const [row] = await sql`
-      insert into payments (token, phone, amount, mode, next_path)
-      values (${token}, ${phone}, ${PRICE}, ${mode}, ${next})
+      insert into payments (token, phone, amount, mode, next_path, worker_id)
+      values (${token}, ${phone}, ${PRICE}, ${mode}, ${next}, ${workerId})
       returning id`;
     paymentId = row.id;
 

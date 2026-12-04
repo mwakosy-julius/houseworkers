@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db, dbConfigured } from '@/lib/db';
 import { getT, tsh, formatTime } from '@/lib/i18n';
-import { readToken, getAccess, ACCESS_HOURS } from '@/lib/payments';
+import { readToken } from '@/lib/payments';
 import { simulatePayment } from '@/app/actions';
 import { formatPhone } from '@/lib/options';
 import PayStatus from './PayStatus';
@@ -22,13 +22,11 @@ export default async function PayPage({ params }) {
   const price = tsh(p.amount);
 
   if (p.status === 'completed') {
-    const access = await getAccess();
     return (
       <div className="card center-card">
         <div className="big-icon" aria-hidden>✓</div>
         <h1>{t.pay_done_title}</h1>
         <p>{t.pay_done_text}</p>
-        {access?.until && <p className="access-note">{t.access_until(formatTime(access.until, lang))}</p>}
         <Link href={next} className="btn">{t.pay_continue} →</Link>
       </div>
     );

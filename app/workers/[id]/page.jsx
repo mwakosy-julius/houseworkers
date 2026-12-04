@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db, dbConfigured } from '@/lib/db';
-import { getT, formatDate, formatTime } from '@/lib/i18n';
+import { getT, formatDate } from '@/lib/i18n';
 import { getAccess } from '@/lib/payments';
 import UnlockBox from '@/app/UnlockBox';
 import { photoUrl } from '@/lib/photo';
@@ -32,7 +32,9 @@ export default async function WorkerPage({ params, searchParams }) {
   const { lang, t } = await getT();
   const w = await getWorker(id);
   if (!w) notFound();
-  const access = await getAccess();
+  const access = await getAccess(w.id);
+  // Someone who paid keeps the number even if the worker later switches off.
+  const showContacts = w.available || access?.paid;
 
   const wa =`https://wa.me/${w.phone}?text=${encodeURIComponent(t.wa_message(SITE_NAME))}`;
 
@@ -94,7 +96,7 @@ export default async function WorkerPage({ params, searchParams }) {
         <Link href="/safety">{t.safety_more} →</Link>
       </aside>
 
-      {w.available && (
+      {showContacts && (
         <section className="card contact-section">
           {access ? (
             <>
@@ -105,10 +107,10 @@ export default async function WorkerPage({ params, searchParams }) {
                   <a className="btn btn-wa" href={wa} target="_blank" rel="noopener noreferrer">💬 {t.profile_whatsapp}</a>
                 )}
               </div>
-              {access.until && <p className="access-note">{t.access_until(formatTime(access.until, lang))}</p>}
+              {access.paid && <p className="access-note">{t.access_paid}</p>}
             </>
           ) : (
-            <UnlockBox next={`/workers/${w.id}`} />
+            <UnlockBox workerId={w.id} workerName={w.full_name.split(' ')[0]} />
           )}
         </section>
       )}

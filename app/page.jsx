@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { db, dbConfigured } from '@/lib/db';
-import { getT, tsh, formatTime } from '@/lib/i18n';
-import { PRICE, ACCESS_HOURS, paymentMode, getAccess } from '@/lib/payments';
+import { getT, tsh } from '@/lib/i18n';
+import { PRICE, paymentMode } from '@/lib/payments';
 import { REGIONS, SKILLS, AVAILABILITY, label, ageFrom, initials } from '@/lib/options';
 import { photoUrl } from '@/lib/photo';
 
@@ -38,12 +38,10 @@ export default async function Home({ searchParams }) {
   const filtered = Boolean(q || region || skill || availability);
 
   const paid = paymentMode() !== 'off';
-  let access = null;
   let result = null;
   let error = null;
   if (dbConfigured) {
     try {
-      access = await getAccess();
       result = await findWorkers({ q, region, skill, availability, limit: PAGE_SIZE * pages });
     } catch (err) {
       console.error(err);
@@ -58,11 +56,9 @@ export default async function Home({ searchParams }) {
       <section className="hero">
         <span className="badge">{paid ? t.free_badge_paid : t.free_badge}</span>
         <h1>{t.hero_title}</h1>
-        <p>{paid ? t.hero_text_paid(tsh(PRICE), ACCESS_HOURS) : t.hero_text}</p>
+        <p>{paid ? t.hero_text_paid(tsh(PRICE)) : t.hero_text}</p>
         <Link href="/register" className="btn btn-light">{t.hero_cta_worker} →</Link>
       </section>
-
-      {access?.until && <p className="access-note access-banner">{t.access_until(formatTime(access.until, lang))}</p>}
 
       <form className="card search" action="/" method="get">
         <div className="field grow">

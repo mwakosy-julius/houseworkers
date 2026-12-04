@@ -1,9 +1,9 @@
 import { getT, tsh } from '@/lib/i18n';
-import { PRICE, ACCESS_HOURS, paymentMode } from '@/lib/payments';
+import { PRICE, paymentMode } from '@/lib/payments';
 import UnlockForm from './UnlockForm';
 
-// Server component: the "pay to see contacts" card.
-export default async function UnlockBox({ next }) {
+// Server component: the "pay to see this worker's contacts" card.
+export default async function UnlockBox({ workerId, workerName }) {
   const { t } = await getT();
   const price = tsh(PRICE);
   return (
@@ -12,11 +12,11 @@ export default async function UnlockBox({ next }) {
         <span className="lock-icon" aria-hidden>🔒</span>
         <div>
           <h2>{t.lock_title}</h2>
-          <p className="muted">{t.lock_text(price, ACCESS_HOURS)}</p>
+          <p className="muted">{t.lock_text(price, workerName)}</p>
         </div>
       </div>
       <UnlockForm
-        next={next}
+        workerId={workerId}
         testMode={paymentMode() === 'test'}
         errors={t.pay_errors}
         s={{

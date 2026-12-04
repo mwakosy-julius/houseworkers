@@ -3,12 +3,12 @@
 import { useActionState } from 'react';
 import { startPayment } from '@/app/actions';
 
-export default function UnlockForm({ next, s, errors, testMode }) {
+export default function UnlockForm({ workerId, s, errors, testMode }) {
   const [state, action, pending] = useActionState(startPayment, { n: 0 });
   const v = state.values || {};
   return (
     <form key={state.n} action={action} className="form unlock-form">
-      <input type="hidden" name="next" value={next} />
+      <input type="hidden" name="worker_id" value={workerId} />
       {state.error && (
         <div className="notice notice-error" role="alert">
           {errors[state.error]}

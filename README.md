@@ -28,7 +28,7 @@ Built with Next.js and Postgres. The database tables are created automatically t
 
 ## Charging families to see contacts
 
-Searching and browsing profiles is always free. When payments are on, a worker's phone number and WhatsApp button are hidden until the visitor pays (TSh 1,000 by default). One payment unlocks every worker's contacts for 24 hours in that browser. Workers never pay.
+Searching and reading profiles is always free. When payments are on, a worker's phone number and WhatsApp button are hidden until the visitor pays (TSh 1,000 by default) **for that worker**. Each payment unlocks one worker, and it stays unlocked in that browser (even if the worker later switches off). Workers never pay.
 
 Payments go through [Snippe](https://snippe.sh) (M-Pesa, Airtel Money, Mixx by Yas, HaloPesa): the payer gets a PIN prompt on their phone, and the site unlocks as soon as Snippe confirms.
 
@@ -40,7 +40,6 @@ Payments go through [Snippe](https://snippe.sh) (M-Pesa, Airtel Money, Mixx by Y
 | `SNP_BASE_URL` | Optional. Defaults to `https://api.snippe.sh`. |
 | `SNP_WEBHOOK_URL` | Optional. Defaults to `https://YOUR-SITE/api/snippe/webhook`. |
 | `CONTACT_PRICE` | Price in TSh (default 1000, minimum 500). |
-| `ACCESS_HOURS` | Hours one payment keeps contacts unlocked (default 24). |
 | `PAYMENT_MODE=off` | Make contacts free again without removing your keys. |
 
 In Snippe, set the webhook URL to `https://YOUR-SITE/api/snippe/webhook`. The site also sends this URL with every payment, and checks Snippe directly while the payer waits, so a payment is never stuck if a webhook is late.
