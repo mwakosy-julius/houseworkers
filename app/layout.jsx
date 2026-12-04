@@ -4,6 +4,7 @@ import './globals.css';
 import { getT } from '@/lib/i18n';
 import { SITE_NAME } from '@/lib/options';
 import LangSwitch from './LangSwitch';
+import { hasWorkerCookie } from '@/lib/workerAuth';
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -17,6 +18,7 @@ export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#
 
 export default async function RootLayout({ children }) {
   const { lang, t } = await getT();
+  const isWorker = await hasWorkerCookie();
   return (
     <html lang={lang}>
       <body>
@@ -28,7 +30,7 @@ export default async function RootLayout({ children }) {
             </Link>
             <nav className="nav">
               <Link href="/" className="nav-find">{t.nav_find}</Link>
-              <Link href="/my" className="nav-my">{t.nav_my}</Link>
+              {isWorker && <Link href="/my" className="nav-my">{t.nav_my}</Link>}
               <Link href="/register" className="nav-cta">{t.nav_register}</Link>
               <Suspense fallback={null}>
                 <LangSwitch lang={lang} label={t.switch_lang} />

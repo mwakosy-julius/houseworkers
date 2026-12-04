@@ -25,12 +25,11 @@ Then open `/admin` on your site and log in with that password. New registrations
 
 - Workers must add a photo when registering. It's cropped and shrunk to 512×512 on their phone before upload (which also removes hidden location data) and stored in the database. Photos of pending or hidden profiles are only visible to the admin and the worker.
 - Registration asks only for the essentials: no PIN and no reference/next of kin.
-- After registering, the worker stays logged in on that phone for a year. At **/my** ("Wasifu wangu") they can:
+- There is no worker login. "Wasifu wangu" (My profile) only appears on the phone a worker registered with, where they stay recognised for a year. Everyone else who opens `/my` is sent to the homepage. There they can:
   - switch their profile **off** when they find work (they disappear from search and nobody can pay for their number) and back **on** when they're looking again,
   - change their photo,
   - delete their profile.
-- You can also switch any worker on or off from **Admin** (useful when a worker calls you).
-- On a different phone, a worker logs in with their number and a 4-digit PIN that you give them in **Admin** (box under each worker). They ask for one through the report form on their profile ("I can't log in to my profile"). After 5 wrong PINs, login is locked for 30 minutes.
+- From any other phone, a worker uses the report form on their profile and picks "This is me — I found work, switch my profile off"; you switch them off in **Admin**. You can switch any worker on or off there.
 
 ## Charging families to see contacts
 

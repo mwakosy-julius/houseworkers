@@ -60,7 +60,6 @@ export default async function Home({ searchParams }) {
         <h1>{t.hero_title}</h1>
         <p>{paid ? t.hero_text_paid(tsh(PRICE), ACCESS_HOURS) : t.hero_text}</p>
         <Link href="/register" className="btn btn-light">{t.hero_cta_worker} →</Link>
-        <p className="hero-sub"><Link href="/my">{t.hero_cta_my}</Link></p>
       </section>
 
       {access?.until && <p className="access-note access-banner">{t.access_until(formatTime(access.until, lang))}</p>}

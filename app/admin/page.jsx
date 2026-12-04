@@ -3,7 +3,7 @@ import { db, dbConfigured } from '@/lib/db';
 import { isAdmin, adminConfigured } from '@/lib/auth';
 import { getT, formatDate, formatTime, tsh } from '@/lib/i18n';
 import { paymentMode, PRICE, ACCESS_HOURS } from '@/lib/payments';
-import { adminLogin, adminLogout, setWorkerStatus, deleteWorker, resolveReport, adminSetPin, adminSetAvailable } from '@/app/actions';
+import { adminLogin, adminLogout, setWorkerStatus, deleteWorker, resolveReport, adminSetAvailable } from '@/app/actions';
 import { photoUrl } from '@/lib/photo';
 import {
   SKILLS, AVAILABILITY, LANGUAGES, GENDERS, REPORT_REASONS,
@@ -45,7 +45,7 @@ function Btn({ action, tab, id, status, children, className = 'btn btn-sm' }) {
   );
 }
 
-function WorkerRow({ w, tab, t, lang, pinSet }) {
+function WorkerRow({ w, tab, t, lang }) {
   return (
     <li className="card admin-item" id={`w${w.id}`}>
       <div className="admin-item-head">
@@ -99,14 +99,6 @@ function WorkerRow({ w, tab, t, lang, pinSet }) {
         <dt>{t.admin_registered}</dt>
         <dd>{formatDate(w.created_at, lang)}</dd>
       </dl>
-      {pinSet && <p className="notice notice-ok">{t.admin_pin_done}</p>}
-      <form action={adminSetPin} className="pin-reset">
-        <input type="hidden" name="id" value={w.id} />
-        <input type="hidden" name="tab" value={tab} />
-        <label htmlFor={`pin-${w.id}`} className="small muted">{t.admin_pin_new}</label>
-        <input id={`pin-${w.id}`} name="pin" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required className="pin" autoComplete="off" />
-        <button className="btn btn-sm btn-outline" type="submit">{t.admin_pin_save}</button>
-      </form>
     </li>
   );
 }
@@ -222,7 +214,7 @@ export default async function AdminPage({ searchParams }) {
         <ul className="admin-list">
           {tab === 'reports'
             ? rows.map((r) => <ReportRow key={r.id} r={r} t={t} lang={lang} />)
-            : rows.map((w) => <WorkerRow key={w.id} w={w} tab={tab} t={t} lang={lang} pinSet={sp.pinset === String(w.id)} />)}
+            : rows.map((w) => <WorkerRow key={w.id} w={w} tab={tab} t={t} lang={lang} />)}
         </ul>
       )}
     </AdminShell>

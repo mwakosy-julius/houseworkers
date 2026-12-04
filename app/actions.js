@@ -6,7 +6,7 @@ import { db } from '@/lib/db';
 import { isAdmin, passwordMatches, setAdminCookie, clearAdminCookie } from '@/lib/auth';
 import { REGIONS, SKILLS, AVAILABILITY, LANGUAGES, GENDERS, REPORT_REASONS, normalizePhone } from '@/lib/options';
 import { parsePhoto, savePhoto } from '@/lib/photo';
-import { validPin, hashPin, pinMatches, startWorkerSession, endWorkerSession, currentWorkerId, MAX_PIN_FAILURES, LOCK_MINUTES } from '@/lib/workerAuth';
+import { startWorkerSession, endWorkerSession, currentWorkerId } from '@/lib/workerAuth';
 import { webhookUrl } from '@/lib/payments';
 import { PRICE, paymentMode, ensureToken, readToken, siteOrigin, snippe, applyStatus } from '@/lib/payments';
 
@@ -103,43 +103,6 @@ export async function reportWorker(fd) {
 }
 
 // ---------- Worker's own area (/my) ----------
-
-export async function workerLogin(prev, fd) {
-  const n = (prev?.n || 0) + 1;
-  const phoneRaw = str(fd, 'phone');
-  const phone = normalizePhone(phoneRaw);
-  const pin = str(fd, 'pin');
-  const fail = (error) => ({ n, error, phone: phoneRaw });
-  if (!phone || !validPin(pin)) return fail('wrong');
-
-  const sql = await db();
-  // Prefer a profile that isn't hidden if the number was registered more than once.
-  const [w] = await sql`
-    select id, pin_hash, pin_failures, pin_locked_until > now() as locked
-    from workers where phone = ${phone}
-    order by (status <> 'hidden') desc, id desc limit 1`;
-  if (!w || !w.pin_hash) return fail('wrong');
-  if (w.locked) return fail('locked');
-
-  if (!pinMatches(pin, w.pin_hash)) {
-    const failures = w.pin_failures + 1;
-    await sql`
-      update workers set
-        pin_failures = ${failures >= MAX_PIN_FAILURES ? 0 : failures},
-        pin_locked_until = ${failures >= MAX_PIN_FAILURES ? sql`now() + make_interval(mins => ${LOCK_MINUTES})` : sql`pin_locked_until`}
-      where id = ${w.id}`;
-    return fail(failures >= MAX_PIN_FAILURES ? 'locked' : 'wrong');
-  }
-
-  await sql`update workers set pin_failures = 0, pin_locked_until = null where id = ${w.id}`;
-  await startWorkerSession(w.id);
-  redirect('/my');
-}
-
-export async function workerLogout() {
-  await endWorkerSession();
-  redirect('/my');
-}
 
 async function requireWorker() {
   const id = await currentWorkerId();
@@ -303,19 +266,6 @@ export async function adminSetAvailable(fd) {
   }
   revalidatePath('/');
   redirect(`${backTo(fd)}#w${id}`);
-}
-
-export async function adminSetPin(fd) {
-  await requireAdmin();
-  const id = Number(fd.get('id'));
-  const pin = str(fd, 'pin');
-  if (Number.isInteger(id) && validPin(pin)) {
-    const sql = await db();
-    await sql`update workers set pin_hash = ${hashPin(pin)}, pin_failures = 0, pin_locked_until = null where id = ${id}`;
-    await sql`delete from worker_sessions where worker_id = ${id}`;
-  }
-  const back = backTo(fd);
-  redirect(`${back}${back.includes('?') ? '&' : '?'}pinset=${id}#w${id}`);
 }
 
 export async function deleteWorker(fd) {
